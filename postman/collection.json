@@ -1,0 +1,45 @@
+{
+  "info": {
+    "name": "Titanbay Private Funds API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "List funds (spec)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/funds" }
+    },
+    {
+      "name": "Create fund",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Titanbay Growth Fund II\",\n  \"vintage_year\": 2025,\n  \"target_size_usd\": 500000000,\n  \"status\": \"Fundraising\"\n}"
+        },
+        "url": "{{baseUrl}}/funds"
+      }
+    },
+    {
+      "name": "List funds (paginated)",
+      "request": { "method": "GET", "url": "{{baseUrl}}/funds?limit=10" }
+    },
+    {
+      "name": "Create investor",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"CalPERS\",\n  \"investor_type\": \"Institution\",\n  \"email\": \"privateequity@calpers.ca.gov\"\n}"
+        },
+        "url": "{{baseUrl}}/investors"
+      }
+    }
+  ],
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }]
+}

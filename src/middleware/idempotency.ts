@@ -1,0 +1,65 @@
+import { Request, Response, NextFunction } from 'express';
+import { Messages } from '../lib/messages';
+import { badRequest, conflict } from '../lib/errors';
+import { validateIdempotencyKey, hashBody } from '../lib/idempotency';
+import { findIdempotencyRecord, saveIdempotencyRecord } from '../services/idempotency.service';
+
+export function idempotencyMiddleware(req: Request, res: Response, next: NextFunction): void {
+  if (req.method !== 'POST') {
+    next();
+    return;
+  }
+
+  const rawKey = req.headers['idempotency-key'];
+  const keyHeader = Array.isArray(rawKey) ? rawKey[0] : rawKey;
+  const key = validateIdempotencyKey(keyHeader);
+
+  if (key === '__invalid__') {
+    next(badRequest(Messages.INVALID_IDEMPOTENCY_KEY));
+    return;
+  }
+
+  if (!key) {
+    next();
+    return;
+  }
+
+  const path = req.originalUrl.split('?')[0] ?? req.path;
+  const requestHash = hashBody(req.body);
+
+  void (async () => {
+    try {
+      const existing = await findIdempotencyRecord(key);
+      if (existing) {
+        if (existing.requestHash !== requestHash) {
+          next(conflict(Messages.IDEMPOTENCY_CONFLICT));
+          return;
+        }
+        res.status(existing.statusCode).json(existing.responseBody);
+        return;
+      }
+
+      const originalJson = res.json.bind(res);
+      res.json = function json(body: unknown) {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          void saveIdempotencyRecord({
+            key,
+            method: req.method,
+            path,
+            requestHash,
+            statusCode: res.statusCode,
+            responseBody: body,
+          }).then(() => {
+            originalJson(body);
+          });
+          return res;
+        }
+        return originalJson(body);
+      };
+
+      next();
+    } catch (err) {
+      next(err);
+    }
+  })();
+}
