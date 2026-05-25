@@ -16,7 +16,7 @@ import { fundsRouter } from './routes/funds';
 import { investorsRouter } from './routes/investors';
 import { investmentsRouter } from './routes/investments';
 import { healthRouter } from './routes/health';
-import { openApiDocument } from './openapi';
+import { openApiDocument, swaggerUiOptions } from './openapi/index';
 
 export function createApp() {
   const env = getEnv();
@@ -85,7 +85,7 @@ export function createApp() {
     app.get('/openapi.json', (_req, res) => {
       res.json(openApiDocument);
     });
-    app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+    app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument, swaggerUiOptions));
   }
 
   app.use((_req, _res, next) => {

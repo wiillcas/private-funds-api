@@ -11,7 +11,8 @@ docker compose up --build
 ```
 
 API: `http://localhost:3000`  
-Swagger (dev only): `http://localhost:3000/docs`
+Swagger UI (dev only): `http://localhost:3000/docs` — full schemas, examples, business rules, and extension docs  
+OpenAPI JSON: `http://localhost:3000/openapi.json`
 
 ### Example (matches spec)
 
