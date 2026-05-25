@@ -4,43 +4,83 @@ REST API for managing private market funds, investors, and investments.
 
 **Official spec:** [Titanbay Private Markets API](https://storage.googleapis.com/interview-api-doc-funds.wearebusy.engineering/index.html)
 
-## Quick start (spec)
+## Quick start
+
+Requires Docker + Docker Compose.
 
 ```bash
 docker compose up --build
 ```
 
-API: `http://localhost:3000`  
-Swagger UI (dev only): `http://localhost:3000/docs` — full schemas, examples, business rules, and extension docs  
-OpenAPI JSON: `http://localhost:3000/openapi.json`
+```bash
+curl http://localhost:3000/health      # → {"status":"ok"}
+```
 
-### Example (matches spec)
+| URL                                  | Purpose                                            |
+| ------------------------------------ | -------------------------------------------------- |
+| `http://localhost:3000`              | API                                                |
+| `http://localhost:3000/docs`         | Swagger UI — all 8 endpoints, schemas, error paths |
+| `http://localhost:3000/openapi.json` | Raw OpenAPI 3 document                             |
+
+Stop and remove the volume:
 
 ```bash
-# List funds (JSON array)
+docker compose down -v
+```
+
+## Endpoints
+
+All 8 spec endpoints plus a health probe:
+
+| Method | Path                           | Purpose                                  |
+| ------ | ------------------------------ | ---------------------------------------- |
+| GET    | `/health`                      | DB-backed readiness check                |
+| GET    | `/funds`                       | List funds (array; or paginated wrapper) |
+| POST   | `/funds`                       | Create a fund                            |
+| PUT    | `/funds`                       | Full-replace update (`id` in body)       |
+| GET    | `/funds/{id}`                  | Get one fund                             |
+| GET    | `/investors`                   | List investors                           |
+| POST   | `/investors`                   | Create an investor                       |
+| GET    | `/funds/{fund_id}/investments` | List investments for a fund              |
+| POST   | `/funds/{fund_id}/investments` | Record an investor's commitment          |
+
+Full request/response schemas live at `/docs`.
+
+### Example
+
+```bash
+# List funds (JSON array, matches the spec)
 curl http://localhost:3000/funds
 
-# Create fund
+# Create a fund
 curl -X POST http://localhost:3000/funds \
   -H "Content-Type: application/json" \
   -d '{"name":"Titanbay Growth Fund II","vintage_year":2025,"target_size_usd":500000000,"status":"Fundraising"}'
 ```
 
-## Extensions
+## Spec extensions (opt-in)
 
-| Feature             | Usage                                                                    |
-| ------------------- | ------------------------------------------------------------------------ |
-| **Pagination**      | `GET /funds?limit=20&cursor=...` → `{ "data": [], "next_cursor": null }` |
-| **Idempotency**     | `Idempotency-Key` header on POST (24h replay of 2xx only)                |
-| **Fund cap**        | Total investments cannot exceed `target_size_usd`                        |
-| **One LP per fund** | Unique `(investor_id, fund_id)`                                          |
-| **Closed funds**    | No new investments when `status` is `Closed`                             |
+| Feature         | Usage                                                                    |
+| --------------- | ------------------------------------------------------------------------ |
+| **Pagination**  | `GET /funds?limit=20&cursor=...` → `{ "data": [], "next_cursor": null }` |
+| **Idempotency** | `Idempotency-Key` header on POST (24h replay of 2xx only)                |
 
-See [docs/DECISIONS.md](docs/DECISIONS.md) for full business rules.
+## Business rules (enforced)
+
+| Rule                          | Behaviour                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| **Fund cap**                  | Total `amount_usd` per fund ≤ `target_size_usd`                                     |
+| **One LP per fund**           | Unique `(investor_id, fund_id)`; duplicates → **409**                               |
+| **Closed funds**              | No new investments when `status` is `Closed` → **400**                              |
+| **Status transitions**        | Forward only: `Fundraising → Investing → Closed`; backwards transitions → **400**   |
+| **Investment date sanity**    | Cannot be in the future or before the fund's `vintage_year` → **400**               |
+| **PUT target vs commitments** | New `target_size_usd` cannot be less than the sum of existing investments → **400** |
+
+Errors are always `{ "error": "<message>" }`. See [docs/DECISIONS.md](docs/DECISIONS.md) for the full rationale.
 
 ## Native development
 
-Requires Node 20+, Postgres 16.
+Requires Node 20+ and Postgres 16.
 
 ```bash
 cp .env.example .env
@@ -69,22 +109,29 @@ npm run test:load
 
 Details: [tests/README.md](tests/README.md)
 
+## Project layout
+
+```
+src/
+  routes/        Express routers (one per resource)
+  services/      Business logic + Prisma calls (fund cap, transitions, transactions)
+  schemas/       Zod request schemas + shared enums
+  mappers/       DB row ↔ API JSON (snake_case boundary)
+  middleware/    Idempotency middleware
+  lib/           Money, dates, pagination, errors, env, uuid, logger
+  openapi/       zod-to-openapi document + Swagger UI mount
+prisma/
+  schema.prisma  Models + relations
+  migrations/    SQL migrations
+  seed.ts        Idempotent dev seed
+tests/
+  unit/          Pure-function tests (no DB)
+  integration/   supertest + testcontainers Postgres
+```
+
 ## Postman
 
-Import [postman/collection.json](postman/collection.json).
-
-## Design & assumptions
-
-- No authentication (use API gateway + JWT in production).
-- USD only; amounts use `Decimal(18,2)` internally; JSON returns plain `number` (≤ ~$1T fits safely in a JS `number`).
-- Default list endpoints return **spec arrays**; pagination is opt-in.
-- Errors: `{ "error": "message" }`.
-- One investment per `(investor, fund)` — single commitment per LP per fund.
-- `GET /funds/{fund_id}/investments` returns **404** if the fund doesn't exist (not an empty array).
-- `investment_date` cannot be in the future or before the fund's `vintage_year` (business rule, not in the spec).
-- Seed runs once on a fresh DB and is a no-op on restart. Force a reset with `SEED_RESET=true`.
-
-See [docs/DECISIONS.md](docs/DECISIONS.md) for the full rationale.
+Import [postman/collection.json](postman/collection.json) — covers health, list, create-fund (idempotent), paginated list, and create-investor. For the full surface use `/docs`.
 
 ## AI usage
 
