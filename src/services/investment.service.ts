@@ -6,50 +6,16 @@ import { notFound, badRequest, conflict, isPrismaUniqueViolation } from '../lib/
 import { CreateInvestmentInput } from '../schemas/investment.schema';
 import { mapInvestmentToApi } from '../mappers/investment.mapper';
 import { isBeforeVintageYear, isFutureDate, parseDateOnly } from '../lib/dates';
-import { decodeCursor, encodeCursor } from '../lib/pagination';
 
-export async function listInvestmentsForFund(
-  fundId: string,
-  paginated: boolean,
-  limit: number,
-  cursor?: string,
-) {
+export async function listInvestmentsForFund(fundId: string) {
   const fund = await prisma.fund.findUnique({ where: { id: fundId } });
   if (!fund) throw notFound(Messages.FUND_NOT_FOUND);
 
-  const where: Prisma.InvestmentWhereInput = { fundId };
-
-  if (cursor) {
-    const decoded = decodeCursor(cursor);
-    where.OR = [
-      { investmentDate: { lt: parseDateOnly(decoded.created_at.slice(0, 10)) } },
-      {
-        investmentDate: parseDateOnly(decoded.created_at.slice(0, 10)),
-        id: { lt: decoded.id },
-      },
-    ];
-  }
-
   const investments = await prisma.investment.findMany({
-    where,
+    where: { fundId },
     orderBy: [{ investmentDate: 'desc' }, { id: 'desc' }],
-    take: paginated ? limit + 1 : undefined,
   });
-
-  const items = paginated && investments.length > limit ? investments.slice(0, limit) : investments;
-  const mapped = items.map(mapInvestmentToApi);
-
-  if (!paginated) {
-    return { mode: 'array' as const, data: mapped };
-  }
-
-  let next_cursor: string | null = null;
-  if (investments.length > limit) {
-    const last = items[items.length - 1];
-    next_cursor = encodeCursor(last.investmentDate, last.id);
-  }
-
-  return { mode: 'paginated' as const, data: mapped, next_cursor };
+  return investments.map(mapInvestmentToApi);
 }
 
 export async function createInvestment(fundId: string, input: CreateInvestmentInput) {

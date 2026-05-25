@@ -61,30 +61,6 @@ export const FundListSpec = z.array(Fund).openapi('FundListSpec');
 export const InvestorListSpec = z.array(Investor).openapi('InvestorListSpec');
 export const InvestmentListSpec = z.array(Investment).openapi('InvestmentListSpec');
 
-export const PaginatedFunds = z
-  .object({
-    data: z.array(Fund),
-    next_cursor: z.string().nullable().openapi({
-      example: 'eyJjcmVhdGVkX2F0IjoiLi4uIiwiaWQiOiIuLi4ifQ',
-      description: 'Opaque cursor for the next page, or null if no more results.',
-    }),
-  })
-  .openapi('PaginatedFunds');
-
-export const PaginatedInvestors = z
-  .object({
-    data: z.array(Investor),
-    next_cursor: z.string().nullable(),
-  })
-  .openapi('PaginatedInvestors');
-
-export const PaginatedInvestments = z
-  .object({
-    data: z.array(Investment),
-    next_cursor: z.string().nullable(),
-  })
-  .openapi('PaginatedInvestments');
-
 export const CreateFundBody = createFundSchema.openapi('CreateFundBody', {
   example: {
     name: 'Titanbay Growth Fund II',
@@ -119,24 +95,6 @@ export const CreateInvestmentBody = createInvestmentSchema.openapi('CreateInvest
     investment_date: '2024-09-22',
   },
 });
-
-export const paginationQueryParams = [
-  {
-    name: 'limit',
-    in: 'query' as const,
-    required: false,
-    schema: { type: 'integer' as const, minimum: 1, maximum: 100, default: 20 },
-    description:
-      '**Extension.** Page size (1–100). When provided, the response uses `{ data, next_cursor }` instead of a bare array.',
-  },
-  {
-    name: 'cursor',
-    in: 'query' as const,
-    required: false,
-    schema: { type: 'string' as const },
-    description: '**Extension.** Opaque cursor from a previous paginated response.',
-  },
-];
 
 export const idempotencyHeader = {
   name: 'Idempotency-Key',

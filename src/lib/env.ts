@@ -11,7 +11,6 @@ const envSchema = z.object({
     .transform((v) => v !== 'false' && v !== '0'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(900_000),
   RATE_LIMIT_MAX: z.coerce.number().default(100),
-  PAGINATION_MAX_LIMIT: z.coerce.number().default(100),
   IDEMPOTENCY_TTL_HOURS: z.coerce.number().default(24),
 });
 

@@ -1,11 +1,10 @@
-import { FundStatus, Prisma } from '@prisma/client';
+import { FundStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { parseUsd, sumUsd } from '../lib/money';
 import { Messages } from '../lib/messages';
 import { notFound, badRequest } from '../lib/errors';
 import { CreateFundInput, UpdateFundInput } from '../schemas/fund.schema';
 import { mapFundToApi } from '../mappers/fund.mapper';
-import { decodeCursor, encodeCursor } from '../lib/pagination';
 
 function toPrismaStatus(status: string): FundStatus {
   return status as FundStatus;
@@ -23,44 +22,11 @@ export function isValidStatusTransition(from: FundStatus, to: FundStatus): boole
   return ALLOWED_TRANSITIONS[from].has(to);
 }
 
-export async function listFunds(paginated: boolean, limit: number, cursor?: string) {
-  const where: Prisma.FundWhereInput = {};
-  let cursorClause: Prisma.FundWhereInput | undefined;
-
-  if (cursor) {
-    const decoded = decodeCursor(cursor);
-    cursorClause = {
-      OR: [
-        { createdAt: { lt: new Date(decoded.created_at) } },
-        {
-          createdAt: new Date(decoded.created_at),
-          id: { lt: decoded.id },
-        },
-      ],
-    };
-    Object.assign(where, cursorClause);
-  }
-
+export async function listFunds() {
   const funds = await prisma.fund.findMany({
-    where,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: paginated ? limit + 1 : undefined,
   });
-
-  const items = paginated && funds.length > limit ? funds.slice(0, limit) : funds;
-  const mapped = items.map(mapFundToApi);
-
-  if (!paginated) {
-    return { mode: 'array' as const, data: mapped };
-  }
-
-  let next_cursor: string | null = null;
-  if (funds.length > limit) {
-    const last = items[items.length - 1];
-    next_cursor = encodeCursor(last.createdAt, last.id);
-  }
-
-  return { mode: 'paginated' as const, data: mapped, next_cursor };
+  return funds.map(mapFundToApi);
 }
 
 export async function getFundById(id: string) {

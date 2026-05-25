@@ -9,7 +9,7 @@
       "request": { "method": "GET", "url": "{{baseUrl}}/health" }
     },
     {
-      "name": "List funds (spec)",
+      "name": "List funds",
       "request": { "method": "GET", "url": "{{baseUrl}}/funds" }
     },
     {
@@ -25,8 +25,24 @@
       }
     },
     {
-      "name": "List funds (paginated)",
-      "request": { "method": "GET", "url": "{{baseUrl}}/funds?limit=10" }
+      "name": "Update fund (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id\": \"<fund-uuid>\",\n  \"name\": \"Titanbay Growth Fund II\",\n  \"vintage_year\": 2025,\n  \"target_size_usd\": 500000000,\n  \"status\": \"Investing\"\n}"
+        },
+        "url": "{{baseUrl}}/funds"
+      }
+    },
+    {
+      "name": "Get fund by ID",
+      "request": { "method": "GET", "url": "{{baseUrl}}/funds/<fund-uuid>" }
+    },
+    {
+      "name": "List investors",
+      "request": { "method": "GET", "url": "{{baseUrl}}/investors" }
     },
     {
       "name": "Create investor",
@@ -38,6 +54,22 @@
           "raw": "{\n  \"name\": \"CalPERS\",\n  \"investor_type\": \"Institution\",\n  \"email\": \"privateequity@calpers.ca.gov\"\n}"
         },
         "url": "{{baseUrl}}/investors"
+      }
+    },
+    {
+      "name": "List investments for fund",
+      "request": { "method": "GET", "url": "{{baseUrl}}/funds/<fund-uuid>/investments" }
+    },
+    {
+      "name": "Create investment",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"investor_id\": \"<investor-uuid>\",\n  \"amount_usd\": 75000000,\n  \"investment_date\": \"2024-09-22\"\n}"
+        },
+        "url": "{{baseUrl}}/funds/<fund-uuid>/investments"
       }
     }
   ],

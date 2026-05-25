@@ -32,24 +32,24 @@ docker compose down -v
 
 All 8 spec endpoints plus a health probe:
 
-| Method | Path                           | Purpose                                  |
-| ------ | ------------------------------ | ---------------------------------------- |
-| GET    | `/health`                      | DB-backed readiness check                |
-| GET    | `/funds`                       | List funds (array; or paginated wrapper) |
-| POST   | `/funds`                       | Create a fund                            |
-| PUT    | `/funds`                       | Full-replace update (`id` in body)       |
-| GET    | `/funds/{id}`                  | Get one fund                             |
-| GET    | `/investors`                   | List investors                           |
-| POST   | `/investors`                   | Create an investor                       |
-| GET    | `/funds/{fund_id}/investments` | List investments for a fund              |
-| POST   | `/funds/{fund_id}/investments` | Record an investor's commitment          |
+| Method | Path                           | Purpose                            |
+| ------ | ------------------------------ | ---------------------------------- |
+| GET    | `/health`                      | DB-backed readiness check          |
+| GET    | `/funds`                       | List funds                         |
+| POST   | `/funds`                       | Create a fund                      |
+| PUT    | `/funds`                       | Full-replace update (`id` in body) |
+| GET    | `/funds/{id}`                  | Get one fund                       |
+| GET    | `/investors`                   | List investors                     |
+| POST   | `/investors`                   | Create an investor                 |
+| GET    | `/funds/{fund_id}/investments` | List investments for a fund        |
+| POST   | `/funds/{fund_id}/investments` | Record an investor's commitment    |
 
 Full request/response schemas live at `/docs`.
 
 ### Example
 
 ```bash
-# List funds (JSON array, matches the spec)
+# List funds (JSON array)
 curl http://localhost:3000/funds
 
 # Create a fund
@@ -60,10 +60,9 @@ curl -X POST http://localhost:3000/funds \
 
 ## Spec extensions (opt-in)
 
-| Feature         | Usage                                                                    |
-| --------------- | ------------------------------------------------------------------------ |
-| **Pagination**  | `GET /funds?limit=20&cursor=...` → `{ "data": [], "next_cursor": null }` |
-| **Idempotency** | `Idempotency-Key` header on POST (24h replay of 2xx only)                |
+| Feature         | Usage                                                     |
+| --------------- | --------------------------------------------------------- |
+| **Idempotency** | `Idempotency-Key` header on POST (24h replay of 2xx only) |
 
 ## Business rules (enforced)
 
@@ -131,20 +130,20 @@ tests/
 
 ## Postman
 
-Import [postman/collection.json](postman/collection.json) — covers health, list, create-fund (idempotent), paginated list, and create-investor. For the full surface use `/docs`.
+Import [postman/collection.json](postman/collection.json) — one entry per spec endpoint, plus the health probe. Replace the `<fund-uuid>` / `<investor-uuid>` placeholders after creating records.
 
 ## AI usage
 
-I used Cursor (Claude + GPT) as a fast pair throughout. AI drafted most of the scaffolding — project layout, Prisma schema, Zod schemas, mappers, OpenAPI registration, happy-path tests, Postman collection, k6 smoke, CI workflow — and I directed it and reviewed the output.
+I used Cursor (Claude + GPT) as a fast pair throughout. AI drafted most of the scaffolding — project layout, Prisma schema, Zod schemas, mappers, OpenAPI registration, happy-path tests, Postman collection, k6 smoke, CI workflow and I directed it and reviewed the output. I did this by using plan mode and multiple rounds of question/answers to that the AI and myself were on the same page.
 
-The interesting work was the corrections. A few examples:
+A few corrections I worked on was:
 
 - **Fund-cap transaction** — the first draft did a read-then-write without a row lock. I rewrote it to use `SELECT ... FOR UPDATE` inside a Prisma `$transaction` and added a concurrency integration test that proves the losing writer gets 400.
 - **Idempotency middleware** — AI's version awaited the DB write _before_ sending the response, so a DB hiccup hung the client. I switched it to respond-then-persist with a logged catch.
 - **Decimal validation** — AI used `String(value).split('.')` to count decimal places, which silently passes sub-cent values because JS switches to scientific notation (`String(1e-7) === "1e-7"`). Replaced with `Number(value.toFixed(2)) === value` and added a regression test.
-- **Spec contract** — AI defaulted to `{ data, next_cursor }` on list endpoints and modeled fund updates as `PATCH /funds/{id}`. I refit both to the spec (bare array by default, `PUT /funds` with `id` in the body) and added a spec-compliance test to lock it down.
+- **Spec contract** — AI defaulted to a `{ data, next_cursor }` pagination wrapper and modeled fund updates as `PATCH /funds/{id}`. The spec asks for bare arrays and a `PUT /funds` with `id` in the body, so I cut the pagination layer entirely and added a spec-compliance test to lock the contract down.
 
-What I verified by hand against the spec: exact JSON keys, status codes, enum casing (`Family Office` with the space), and the 404/400/409 paths.
+What I verified by hand against the spec: exact JSON keys, status codes, enum casing, and the 404/400/409 paths.
 
 ## Production gaps (future work)
 

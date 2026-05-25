@@ -23,8 +23,6 @@ export const Messages = {
   INVESTMENT_BEFORE_VINTAGE: 'Investment date cannot be before fund vintage year',
   INVESTMENT_EXCEEDS_TARGET: 'Investment would exceed fund target size',
   DUPLICATE_INVESTMENT_PAIR: 'Investor already has an investment in this fund',
-  INVALID_LIMIT: 'Invalid limit',
-  INVALID_CURSOR: 'Invalid cursor',
   INVALID_IDEMPOTENCY_KEY: 'Invalid idempotency key',
   IDEMPOTENCY_CONFLICT: 'Idempotency key reused with different payload',
 } as const;

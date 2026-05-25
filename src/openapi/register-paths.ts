@@ -1,5 +1,4 @@
 import { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
-import { z } from 'zod';
 import {
   CreateFundBody,
   CreateInvestmentBody,
@@ -13,14 +12,10 @@ import {
   InvestmentListSpec,
   Investor,
   InvestorListSpec,
-  PaginatedFunds,
-  PaginatedInvestments,
-  PaginatedInvestors,
   UpdateFundBody,
   fundIdParam,
   fundIdPathParam,
   idempotencyHeader,
-  paginationQueryParams,
 } from './components';
 
 const SPEC_LINK =
@@ -52,24 +47,13 @@ export function registerPaths(registry: OpenAPIRegistry): void {
     summary: 'List funds',
     description: `Returns all funds sorted by \`created_at\` descending.
 
-**Spec mode** (no query params): \`200\` with a JSON **array**.
-
-**Pagination extension** (\`limit\` and/or \`cursor\`): \`200\` with \`{ data, next_cursor }\`.
-
 Official spec: ${SPEC_LINK}`,
-    parameters: paginationQueryParams,
     responses: {
       200: {
-        description: 'Fund list (array or paginated object)',
+        description: 'Fund list',
         content: {
-          'application/json': {
-            schema: z.union([FundListSpec, PaginatedFunds]),
-          },
+          'application/json': { schema: FundListSpec },
         },
-      },
-      400: {
-        description: 'Invalid limit or cursor',
-        content: { 'application/json': { schema: ErrorResponse } },
       },
     },
   });
@@ -157,20 +141,14 @@ Note: \`PUT /funds\` with \`id\` in the body (not \`PUT /funds/{id}\`), per the 
     path: '/investors',
     tags: ['Investors'],
     summary: 'List investors',
-    description: 'Same list/pagination behaviour as `GET /funds`. Emails are stored lowercase.',
-    parameters: paginationQueryParams,
+    description:
+      'Returns all investors sorted by `created_at` descending. Emails are stored lowercase.',
     responses: {
       200: {
         description: 'Investor list',
         content: {
-          'application/json': {
-            schema: z.union([InvestorListSpec, PaginatedInvestors]),
-          },
+          'application/json': { schema: InvestorListSpec },
         },
-      },
-      400: {
-        description: 'Invalid limit or cursor',
-        content: { 'application/json': { schema: ErrorResponse } },
       },
     },
   });
@@ -205,18 +183,16 @@ Note: \`PUT /funds\` with \`id\` in the body (not \`PUT /funds/{id}\`), per the 
     tags: ['Investments'],
     summary: 'List investments for a fund',
     description: 'Returns **404** if the fund does not exist (not an empty array).',
-    parameters: [fundIdPathParam, ...paginationQueryParams],
+    parameters: [fundIdPathParam],
     responses: {
       200: {
         description: 'Investment list',
         content: {
-          'application/json': {
-            schema: z.union([InvestmentListSpec, PaginatedInvestments]),
-          },
+          'application/json': { schema: InvestmentListSpec },
         },
       },
       400: {
-        description: 'Invalid fund_id, limit, or cursor',
+        description: 'Invalid fund_id',
         content: { 'application/json': { schema: ErrorResponse } },
       },
       404: {

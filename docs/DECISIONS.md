@@ -2,8 +2,7 @@
 
 ## Spec compatibility
 
-- List endpoints return a **JSON array** when `limit` is omitted (matches the official spec).
-- With `?limit=` (and optional `?cursor=`), responses use `{ "data": [...], "next_cursor": "..." | null }`.
+- All three list endpoints return a **plain JSON array** as shown in the spec — no pagination, no wrapper. An earlier draft offered an opt-in `?limit=`/`?cursor=` pagination extension; it was removed because the spec doesn't define one and supporting two response shapes from a single endpoint was more confusion than value.
 - `PUT /funds` takes the `id` in the body (per the spec), not as a path parameter.
 - `GET /funds/{fund_id}/investments` returns **404** when the fund does not exist instead of an empty array. The spec is silent on the missing-fund case; returning 404 keeps the contract honest about what `fund_id` refers to and matches the behaviour of `GET /funds/{id}`. Both views ("the fund's investments" and "an empty list") are defensible; we documented the choice rather than hiding it.
 
