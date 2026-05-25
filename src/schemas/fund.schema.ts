@@ -4,7 +4,7 @@ import { hasValidDecimalPlaces } from '../lib/money';
 
 const targetSizeSchema = z
   .number()
-  .refine((v) => v > 0 && v <= 999_999_999_999.99, { message: 'Invalid target size' })
+  .refine((v) => v >= 0.01 && v <= 999_999_999_999.99, { message: 'Invalid target size' })
   .refine(hasValidDecimalPlaces, { message: 'Invalid target size' });
 
 export const createFundSchema = z

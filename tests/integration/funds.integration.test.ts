@@ -83,4 +83,30 @@ describe('funds integration', () => {
     });
     expect(res.status).toBe(400);
   });
+
+  it('PUT rejects backwards status transition Closed -> Fundraising', async () => {
+    const { fund } = await createFund({ status: 'Closed' });
+    const res = await request(app).put('/funds').send({
+      id: fund.id,
+      name: fund.name,
+      vintage_year: 2024,
+      target_size_usd: 100_000_000,
+      status: 'Fundraising',
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(Messages.INVALID_STATUS_TRANSITION);
+  });
+
+  it('PUT allows forward Fundraising -> Investing', async () => {
+    const { fund } = await createFund({ status: 'Fundraising' });
+    const res = await request(app).put('/funds').send({
+      id: fund.id,
+      name: fund.name,
+      vintage_year: 2024,
+      target_size_usd: 100_000_000,
+      status: 'Investing',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('Investing');
+  });
 });

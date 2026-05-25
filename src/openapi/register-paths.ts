@@ -109,6 +109,7 @@ Official spec: ${SPEC_LINK}`,
 
 **Business rules:**
 - \`target_size_usd\` cannot be less than the sum of existing investments (**400**).
+- \`status\` may only move forward: \`Fundraising → Investing → Closed\`. Same-status updates are allowed; backwards transitions return **400**.
 - \`created_at\` is unchanged.
 
 Note: \`PUT /funds\` with \`id\` in the body (not \`PUT /funds/{id}\`), per the official spec.`,
@@ -119,7 +120,7 @@ Note: \`PUT /funds\` with \`id\` in the body (not \`PUT /funds/{id}\`), per the 
         content: { 'application/json': { schema: Fund } },
       },
       400: {
-        description: 'Validation error or target below commitments',
+        description: 'Validation error, target below commitments, or invalid status transition',
         content: { 'application/json': { schema: ErrorResponse } },
       },
       404: {

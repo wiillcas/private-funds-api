@@ -35,7 +35,8 @@ export function decimalToJsonNumber(d: Decimal): number {
 }
 
 export function hasValidDecimalPlaces(value: number): boolean {
-  const s = String(value);
-  const parts = s.split('.');
-  return parts.length === 1 || (parts[1]?.length ?? 0) <= 2;
+  // Avoid String(value)'s scientific-notation fallback (e.g. String(1e-7) === "1e-7"),
+  // which silently passed sub-cent amounts through the regex-style check.
+  if (!Number.isFinite(value)) return false;
+  return Number(value.toFixed(2)) === value;
 }

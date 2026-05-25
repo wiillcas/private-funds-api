@@ -1,6 +1,5 @@
 import { prisma } from '../lib/prisma';
 import { getEnv } from '../lib/env';
-import { buildFingerprint } from '../lib/idempotency';
 
 export async function deleteExpiredIdempotencyRecords(): Promise<number> {
   const result = await prisma.idempotencyRecord.deleteMany({
@@ -50,8 +49,4 @@ export async function saveIdempotencyRecord(params: {
       expiresAt,
     },
   });
-}
-
-export function getRequestHash(method: string, path: string, body: unknown): string {
-  return buildFingerprint(method, path, body);
 }

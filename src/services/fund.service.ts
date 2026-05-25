@@ -11,6 +11,18 @@ function toPrismaStatus(status: string): FundStatus {
   return status as FundStatus;
 }
 
+// Allowed transitions. A fund moves forward through fundraising → investing → closed.
+// Same-status updates are always allowed (PUT is a full replace).
+const ALLOWED_TRANSITIONS: Record<FundStatus, ReadonlySet<FundStatus>> = {
+  Fundraising: new Set<FundStatus>(['Fundraising', 'Investing', 'Closed']),
+  Investing: new Set<FundStatus>(['Investing', 'Closed']),
+  Closed: new Set<FundStatus>(['Closed']),
+};
+
+export function isValidStatusTransition(from: FundStatus, to: FundStatus): boolean {
+  return ALLOWED_TRANSITIONS[from].has(to);
+}
+
 export async function listFunds(paginated: boolean, limit: number, cursor?: string) {
   const where: Prisma.FundWhereInput = {};
   let cursorClause: Prisma.FundWhereInput | undefined;
@@ -76,6 +88,11 @@ export async function updateFund(input: UpdateFundInput) {
   });
   if (!existing) throw notFound(Messages.FUND_NOT_FOUND);
 
+  const nextStatus = toPrismaStatus(input.status);
+  if (!isValidStatusTransition(existing.status, nextStatus)) {
+    throw badRequest(Messages.INVALID_STATUS_TRANSITION);
+  }
+
   const committed = sumUsd(existing.investments.map((i) => i.amountUsd));
   const newTarget = parseUsd(input.target_size_usd);
   if (newTarget.lt(committed)) {
@@ -88,7 +105,7 @@ export async function updateFund(input: UpdateFundInput) {
       name: input.name,
       vintageYear: input.vintage_year,
       targetSizeUsd: newTarget,
-      status: toPrismaStatus(input.status),
+      status: nextStatus,
     },
   });
   return mapFundToApi(fund);

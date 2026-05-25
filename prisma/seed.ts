@@ -3,11 +3,23 @@ import { Decimal } from '@prisma/client/runtime/library';
 
 const prisma = new PrismaClient();
 
+// Idempotent seed: runs once on a fresh DB and is a no-op on every restart.
+// Re-seeding can be forced with SEED_RESET=true (wipes existing rows first).
 async function main() {
-  await prisma.idempotencyRecord.deleteMany();
-  await prisma.investment.deleteMany();
-  await prisma.investor.deleteMany();
-  await prisma.fund.deleteMany();
+  const reset = process.env.SEED_RESET === 'true';
+
+  if (reset) {
+    await prisma.idempotencyRecord.deleteMany();
+    await prisma.investment.deleteMany();
+    await prisma.investor.deleteMany();
+    await prisma.fund.deleteMany();
+  } else {
+    const existingFunds = await prisma.fund.count();
+    if (existingFunds > 0) {
+      console.log('Seed skipped: funds table already populated.');
+      return;
+    }
+  }
 
   const openFund = await prisma.fund.create({
     data: {

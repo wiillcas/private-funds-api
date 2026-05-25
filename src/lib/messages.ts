@@ -11,6 +11,7 @@ export const Messages = {
   FUND_NOT_FOUND: 'Fund not found',
   TARGET_SIZE_BELOW_COMMITMENTS: 'Target size cannot be less than current commitments',
   FUND_CLOSED: 'Fund is closed to new investments',
+  INVALID_STATUS_TRANSITION: 'Invalid fund status transition',
   INVALID_INVESTOR_NAME: 'Invalid investor name',
   INVALID_INVESTOR_TYPE: 'Invalid investor type',
   INVALID_EMAIL: 'Invalid email',

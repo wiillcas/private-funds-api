@@ -47,4 +47,11 @@ describe('money', () => {
     expect(hasValidDecimalPlaces(10.12)).toBe(true);
     expect(hasValidDecimalPlaces(10.123)).toBe(false);
   });
+
+  it('hasValidDecimalPlaces rejects sub-cent values that round-trip through scientific notation', () => {
+    expect(hasValidDecimalPlaces(1e-7)).toBe(false);
+    expect(hasValidDecimalPlaces(0.001)).toBe(false);
+    expect(hasValidDecimalPlaces(Number.POSITIVE_INFINITY)).toBe(false);
+    expect(hasValidDecimalPlaces(Number.NaN)).toBe(false);
+  });
 });

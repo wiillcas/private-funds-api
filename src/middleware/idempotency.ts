@@ -3,6 +3,7 @@ import { Messages } from '../lib/messages';
 import { badRequest, conflict } from '../lib/errors';
 import { validateIdempotencyKey, hashBody } from '../lib/idempotency';
 import { findIdempotencyRecord, saveIdempotencyRecord } from '../services/idempotency.service';
+import { logger } from '../lib/logger';
 
 export function idempotencyMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (req.method !== 'POST') {
@@ -39,20 +40,21 @@ export function idempotencyMiddleware(req: Request, res: Response, next: NextFun
         return;
       }
 
+      // Persist 2xx responses for replay, but never let a persistence failure
+      // hang the client - the response is the source of truth.
       const originalJson = res.json.bind(res);
       res.json = function json(body: unknown) {
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          void saveIdempotencyRecord({
+          saveIdempotencyRecord({
             key,
             method: req.method,
             path,
             requestHash,
             statusCode: res.statusCode,
             responseBody: body,
-          }).then(() => {
-            originalJson(body);
+          }).catch((err) => {
+            logger.error({ err, key }, 'Failed to persist idempotency record');
           });
-          return res;
         }
         return originalJson(body);
       };
